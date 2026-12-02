@@ -23,6 +23,8 @@ const Ejercicio = lazy(() => import('@/pages/Ejercicio'))
 const Historial = lazy(() => import('@/pages/Historial'))
 const PlanDetalle = lazy(() => import('@/pages/PlanDetalle'))
 const Strava = lazy(() => import('@/pages/Strava'))
+const BandaSonora = lazy(() => import('@/pages/BandaSonora'))
+const SpotifyVuelta = lazy(() => import('@/pages/SpotifyVuelta'))
 const Entrar = lazy(() => import('@/pages/Entrar'))
 
 export default function App() {
@@ -119,6 +121,9 @@ export default function App() {
                 <Route path="/plan/:id" element={<PlanDetalle />} />
                 <Route path="/ajustes" element={<Ajustes />} />
                 <Route path="/strava" element={<Strava />} />
+                <Route path="/spotify" element={<SpotifyVuelta />} />
+                <Route path="/banda-sonora" element={<BandaSonora />} />
+                <Route path="/banda-sonora/:fecha" element={<BandaSonora />} />
                 <Route path="/ejercicio/:slug" element={<Ejercicio />} />
               </Routes>
             </Suspense>

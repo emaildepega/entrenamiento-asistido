@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   ClipboardList,
   Flag,
+  Music,
   Play,
   RotateCcw,
   Timer,
@@ -352,10 +353,23 @@ export default function Hoy() {
           )}
 
           {intervalo && (
-            <Boton className="w-full" onClick={() => setIntervalosAbiertos(true)}>
-              <Timer size={20} />
-              Temporizador de intervalos
-            </Boton>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Boton
+                className="w-full sm:flex-1"
+                onClick={() => setIntervalosAbiertos(true)}
+              >
+                <Timer size={20} />
+                Temporizador de intervalos
+              </Boton>
+              <Boton
+                variante="secundario"
+                className="w-full sm:flex-1"
+                onClick={() => navegar(`/banda-sonora/${aISO(fecha)}`)}
+              >
+                <Music size={20} />
+                Banda sonora
+              </Boton>
+            </div>
           )}
 
           {/* ------------------------------------------ empezar / cronómetro */}

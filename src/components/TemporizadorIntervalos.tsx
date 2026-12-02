@@ -4,35 +4,22 @@ import { Boton } from './ui'
 import { pitidoCorto } from '@/lib/alarma'
 import { reloj } from '@/lib/utils'
 import { useWakeLock } from '@/hooks/useWakeLock'
+import {
+  CALENTAMIENTO_POR_DEFECTO,
+  construirTramos,
+  type Fase,
+} from '@/lib/bandaSonora'
 import type { Intervalo } from '@/lib/tipos'
 
-type Fase = 'calentamiento' | 'trabajo' | 'recuperacion' | 'fin'
+/** Los tramos salen de `bandaSonora` para que la música y el reloj no se
+ *  separen nunca: los dos cuentan exactamente los mismos bloques. */
 
-interface Tramo {
-  fase: Fase
-  segundos: number
-  serie: number
-}
+type FaseVista = Fase | 'fin'
 
-function construirTramos(iv: Intervalo, calentamientoMin: number): Tramo[] {
-  const tramos: Tramo[] = []
-  if (calentamientoMin > 0) {
-    tramos.push({ fase: 'calentamiento', segundos: calentamientoMin * 60, serie: 0 })
-  }
-  for (let i = 1; i <= iv.series; i++) {
-    tramos.push({ fase: 'trabajo', segundos: iv.trabajo_min * 60, serie: i })
-    if (i < iv.series) {
-      tramos.push({
-        fase: 'recuperacion',
-        segundos: iv.descanso_min * 60,
-        serie: i,
-      })
-    }
-  }
-  return tramos
-}
-
-const ESTILO_FASE: Record<Fase, { fondo: string; texto: string; etiqueta: string }> = {
+const ESTILO_FASE: Record<
+  FaseVista,
+  { fondo: string; texto: string; etiqueta: string }
+> = {
   calentamiento: {
     fondo: 'bg-slate-700',
     texto: 'text-slate-100',
@@ -44,6 +31,11 @@ const ESTILO_FASE: Record<Fase, { fondo: string; texto: string; etiqueta: string
     texto: 'text-sky-50',
     etiqueta: 'Recuperación',
   },
+  vuelta: {
+    fondo: 'bg-sky-900',
+    texto: 'text-sky-50',
+    etiqueta: 'Vuelta a la calma',
+  },
   fin: { fondo: 'bg-green-700', texto: 'text-white', etiqueta: 'Terminado' },
 }
 
@@ -53,7 +45,7 @@ const ESTILO_FASE: Record<Fase, { fondo: string; texto: string; etiqueta: string
  */
 export function TemporizadorIntervalos({
   intervalo,
-  calentamientoMin = 15,
+  calentamientoMin = CALENTAMIENTO_POR_DEFECTO,
   onCerrar,
 }: {
   intervalo: Intervalo
@@ -70,7 +62,7 @@ export function TemporizadorIntervalos({
 
   const tramo = tramos[indice]
   const terminado = indice >= tramos.length
-  const fase: Fase = terminado ? 'fin' : tramo.fase
+  const fase: FaseVista = terminado ? 'fin' : tramo.fase
   const estilo = ESTILO_FASE[fase]
 
   const avanzar = () => {

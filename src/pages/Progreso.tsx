@@ -15,6 +15,7 @@ import {
 import { History } from 'lucide-react'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Cargando, Tarjeta } from '@/components/ui'
+import { SinPlan } from '@/components/SinPlan'
 import { usePlanActivo } from '@/hooks/usePlan'
 import { historico, listarSesiones, type RegistroPasado } from '@/lib/datos'
 import { actividadesStrava, esBici, type ActividadStrava } from '@/lib/strava'
@@ -170,7 +171,15 @@ export default function Progreso() {
 
   const algoDeStrava = horasBici.some((s) => s.deStrava)
 
-  if (cargando || !plan) return <Cargando />
+  if (cargando) return <Cargando />
+  if (!plan) {
+    return (
+      <>
+        <EncabezadoPagina titulo="Progreso" />
+        <SinPlan que="En cuanto tengas un plan activo y entrenos apuntados, aquí verás cómo evolucionan tus cargas y tus sesiones." />
+      </>
+    )
+  }
 
   const totalHechas = sesiones.filter((s) => s.estado === 'hecha').length
 

@@ -4,6 +4,7 @@ import { isSameDay } from 'date-fns'
 import { Check, ChevronLeft, ChevronRight, Info, SkipForward } from 'lucide-react'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Cargando, Etiqueta, Tarjeta } from '@/components/ui'
+import { SinPlan } from '@/components/SinPlan'
 import { usePlanActivo } from '@/hooks/usePlan'
 import { listarSesiones } from '@/lib/datos'
 import { aISO, fechasDeLaSemana, posicionEnPlan, prescripcionDe } from '@/lib/plan'
@@ -29,7 +30,15 @@ export default function Semana() {
     void listarSesiones(plan.id).then(setSesiones)
   }, [plan])
 
-  if (cargando || !plan) return <Cargando />
+  if (cargando) return <Cargando />
+  if (!plan) {
+    return (
+      <>
+        <EncabezadoPagina titulo="Semana" />
+        <SinPlan que="En cuanto tengas un plan activo, aquí verás los siete días de la semana con lo que toca cada uno." />
+      </>
+    )
+  }
 
   const posicion = posicionEnPlan(plan, referencia)
   const fechas = fechasDeLaSemana(plan, referencia)

@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Dumbbell,
   Flame,
+  Music,
   Settings,
   TrendingUp,
 } from 'lucide-react'
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils'
 const PESTANAS = [
   { a: '/', etiqueta: 'Hoy', Icono: Flame },
   { a: '/semana', etiqueta: 'Semana', Icono: CalendarDays },
+  { a: '/banda-sonora', etiqueta: 'Banda sonora', Icono: Music },
   { a: '/progreso', etiqueta: 'Progreso', Icono: TrendingUp },
   { a: '/planes', etiqueta: 'Planes', Icono: ClipboardList },
   { a: '/ajustes', etiqueta: 'Ajustes', Icono: Settings },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { parseISO } from 'date-fns'
 import {
   AlertTriangle,
@@ -124,7 +124,6 @@ function SelectorDureza({
 
 export default function BandaSonora() {
   const { fecha: fechaParam } = useParams()
-  const navegar = useNavigate()
   const { plan, cargando } = usePlanActivo()
 
   const fecha = useMemo(
@@ -148,6 +147,7 @@ export default function BandaSonora() {
   const [entrenoIv, setEntrenoIv] = useState<EntrenoIntervals | null>(null)
   const [clave, setClave] = useState('')
   const [cargandoIv, setCargandoIv] = useState(false)
+  const [preparandoIv, setPreparandoIv] = useState(true)
 
   const [calentamientoMin, setCalentamientoMin] = useState(
     CALENTAMIENTO_POR_DEFECTO,
@@ -229,10 +229,14 @@ export default function BandaSonora() {
   useEffect(() => {
     let vivo = true
     void (async () => {
-      const c = await cuentaIntervals()
-      if (!vivo) return
-      setCuentaIv(c)
-      if (c) await cargarCalendario(iso)
+      try {
+        const c = await cuentaIntervals()
+        if (!vivo) return
+        setCuentaIv(c)
+        if (c) await cargarCalendario(iso)
+      } finally {
+        if (vivo) setPreparandoIv(false)
+      }
     })()
     return () => {
       vivo = false
@@ -374,64 +378,31 @@ export default function BandaSonora() {
   }
 
   /* --------------------------------------------------------------- estados */
-  if (cargando || preparando) return <Cargando texto="Preparando la música…" />
-
-  if (!plan || !dia) {
-    return (
-      <>
-        <EncabezadoPagina titulo="Banda sonora" />
-        <Tarjeta>
-          <p className="font-bold">No hay un plan activo</p>
-          <p className="mt-1 text-sm text-[var(--color-suave)]">
-            La banda sonora se monta sobre los bloques de un entreno, así que
-            primero hace falta un plan.
-          </p>
-          <Boton variante="secundario" className="mt-3" onClick={() => navegar('/planes')}>
-            Ir a Planes
-          </Boton>
-        </Tarjeta>
-      </>
-    )
+  if (cargando || preparando || preparandoIv) {
+    return <Cargando texto="Preparando la música…" />
   }
 
-  // Sin entreno en Intervals.icu y sin intervalos en el plan no hay bloques que
-  // repartir, y tampoco de dónde sacarlos.
-  if (!intervaloPlan && !cuentaIv) {
-    return (
-      <>
-        <EncabezadoPagina titulo="Banda sonora" subtitulo={fechaLarga(fecha)} />
-        <Tarjeta>
-          <p className="font-bold">{dia.nombre} no es un día de intervalos</p>
-          <p className="mt-1 text-sm text-[var(--color-suave)]">
-            La música por bloques necesita un entreno con series y
-            recuperaciones. Los de bici lo son, y si tu entrenador te los cuelga
-            en Intervals.icu se pueden traer de ahí con sus pasos reales.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Boton variante="secundario" onClick={() => navegar('/semana')}>
-              Ver la semana
-            </Boton>
-            <Boton variante="secundario" onClick={() => navegar('/ajustes')}>
-              Conectar Intervals.icu
-            </Boton>
-          </div>
-        </Tarjeta>
-      </>
-    )
-  }
+  // La pantalla NO depende del plan: el entreno sale del calendario de
+  // Intervals.icu, lo tenga el plan ese día o no. Sin plan y sin conectar, el
+  // paso 1 pide la clave, que es justo lo que hay que hacer.
 
   const duracionSesion = bloques.reduce((t, b) => t + b.segundos, 0)
   const resumenSesion = deIntervals
-    ? entrenoIv?.nombre ?? 'Entreno de tu entrenador'
+    ? (entrenoIv?.nombre ?? 'Entreno de tu entrenador')
     : intervaloPlan
       ? `${intervaloPlan.series}×${intervaloPlan.trabajo_min} min`
       : 'Sin entreno elegido'
+
+  // El día del plan solo se nombra si ese día el plan tiene algo que decir
+  const subtitulo = [dia?.nombre, fechaLarga(fecha), resumenSesion]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <>
       <EncabezadoPagina
         titulo="Banda sonora"
-        subtitulo={`${dia.nombre} · ${fechaLarga(fecha)} · ${resumenSesion}`}
+        subtitulo={subtitulo}
       />
 
       {/* ------------------------------------------- de dónde sale la música */}
@@ -707,7 +678,7 @@ export default function BandaSonora() {
               entreno, no hay que ponerlos.
             </p>
           </Tarjeta>
-        ) : (
+        ) : intervaloPlan ? (
         <Tarjeta className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-bold text-[var(--color-suave)]">
@@ -754,7 +725,7 @@ export default function BandaSonora() {
             en {bloques.length} bloques
           </p>
         </Tarjeta>
-        )}
+        ) : null}
       </section>
 
       {bloques.length === 0 ? (

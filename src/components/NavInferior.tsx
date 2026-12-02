@@ -3,14 +3,17 @@ import {
   CalendarDays,
   ClipboardList,
   Flame,
+  Music,
   Settings,
   TrendingUp,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+/** "Música" y no "Banda sonora": con seis pestañas, en el móvil no cabe más. */
 const PESTANAS = [
   { a: '/', etiqueta: 'Hoy', Icono: Flame },
   { a: '/semana', etiqueta: 'Semana', Icono: CalendarDays },
+  { a: '/banda-sonora', etiqueta: 'Música', Icono: Music },
   { a: '/progreso', etiqueta: 'Progreso', Icono: TrendingUp },
   { a: '/planes', etiqueta: 'Planes', Icono: ClipboardList },
   { a: '/ajustes', etiqueta: 'Ajustes', Icono: Settings },

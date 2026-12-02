@@ -3,7 +3,6 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "_comentario_rewrites": "Las rutas de la app las resuelve el navegador, así que todo va a index.html MENOS /assets. Si assets también cayera aquí, un fichero que no existe (por ejemplo un trozo de un despliegue anterior, que el servidor ya no guarda) devolvería index.html con un 200, el navegador intentaría leer ese HTML como JavaScript y la pantalla no cargaría nunca, sin decir por qué. Dejándolo fuera, lo que no existe da 404 y se nota.",
   "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
   "headers": [
     {

@@ -44,6 +44,7 @@ import {
   sesionesIntervals,
   type CuentaIntervals,
   type EntrenoIntervals,
+  type RespuestaSesiones,
   type SesionIntervals,
 } from '@/lib/intervals'
 import {
@@ -148,6 +149,8 @@ export default function BandaSonora() {
   const [clave, setClave] = useState('')
   const [cargandoIv, setCargandoIv] = useState(false)
   const [preparandoIv, setPreparandoIv] = useState(true)
+  /** Qué encontró en el calendario, para poder decirlo si no sale nada */
+  const [informe, setInforme] = useState<RespuestaSesiones | null>(null)
 
   const [calentamientoMin, setCalentamientoMin] = useState(
     CALENTAMIENTO_POR_DEFECTO,
@@ -209,8 +212,10 @@ export default function BandaSonora() {
     async (preseleccionar: string | null) => {
       setCargandoIv(true)
       try {
-        const { sesiones } = await sesionesIntervals()
+        const respuesta = await sesionesIntervals()
+        const { sesiones } = respuesta
         setSesionesIv(sesiones)
+        setInforme(respuesta)
         // Si hay un entreno justo el día que se está mirando, ese
         const deHoy = preseleccionar
           ? sesiones.find((s) => s.fecha === preseleccionar && s.con_pasos)
@@ -579,10 +584,31 @@ export default function BandaSonora() {
                   Leyendo tu calendario…
                 </p>
               ) : sesionesIv.length === 0 ? (
-                <p className="text-sm text-[var(--color-suave)]">
-                  No hay entrenos de bici en el calendario entre la semana pasada
-                  y el mes que viene.
-                </p>
+                <div className="text-sm text-[var(--color-suave)]">
+                  <p className="font-bold text-[var(--color-texto)]">
+                    No he encontrado ningún entreno
+                  </p>
+                  {informe && (
+                    <ul className="mt-2 list-disc pl-5">
+                      <li>
+                        He mirado del {informe.rango.desde.slice(8)}/
+                        {informe.rango.desde.slice(5, 7)} al{' '}
+                        {informe.rango.hasta.slice(8)}/
+                        {informe.rango.hasta.slice(5, 7)}.
+                      </li>
+                      <li>
+                        {informe.descartados.total === 0
+                          ? 'El calendario no devolvió nada en esas fechas.'
+                          : `Había ${informe.descartados.total} cosas en el calendario, pero ninguna es un entreno planificado: vienen como ${informe.descartados.categorias.join(', ')}.`}
+                      </li>
+                    </ul>
+                  )}
+                  <p className="mt-2">
+                    Si tú sí ves el entreno en Intervals.icu, dímelo con su
+                    nombre y la fecha: entonces el fallo está en cómo lo pido yo,
+                    no en tu calendario.
+                  </p>
+                </div>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {sesionesIv.map((s) => {
@@ -610,6 +636,9 @@ export default function BandaSonora() {
                             <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--color-suave)]">
                               {mmss(s.segundos)}
                             </span>
+                          )}
+                          {!s.es_bici && s.tipo && (
+                            <Etiqueta tono="neutro">{s.tipo}</Etiqueta>
                           )}
                           {!s.con_pasos && <Etiqueta tono="aviso">Sin pasos</Etiqueta>}
                           {activa && <Check size={16} className="shrink-0 text-[var(--color-acento)]" />}

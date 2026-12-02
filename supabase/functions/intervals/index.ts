@@ -26,17 +26,15 @@ const API = 'https://intervals.icu/api/v1'
  */
 const AGENTE = 'Mozilla/5.0 (compatible; EntrenamientoAsistido/1.0)'
 
-/** Los tipos de Intervals.icu que cuentan como bici. */
-const BICI = new Set([
-  'Ride',
-  'VirtualRide',
-  'GravelRide',
-  'MountainBikeRide',
-  'EBikeRide',
-  'EMountainBikeRide',
-  'Handcycle',
-  'Velomobile',
-])
+/**
+ * Qué cuenta como bici. Se mira por trozos y sin distinguir mayúsculas, no
+ * contra una lista cerrada: Intervals.icu admite deportes que no están en
+ * ninguna lista mía, y descartar un entreno por no reconocer su nombre deja al
+ * usuario mirando una lista vacía sin saber por qué.
+ */
+function esBici(tipo: string): boolean {
+  return /ride|bike|cycl|velo|spin|turbo|rodillo/i.test(tipo)
+}
 
 interface Cuenta {
   user_id: string
@@ -180,8 +178,21 @@ Deno.serve(async (req) => {
         `/athlete/0/events?oldest=${desde}&newest=${hasta}`,
       )
 
-      const sesiones = (eventos ?? [])
-        .filter((e) => e && e.category === 'WORKOUT' && BICI.has(e.type ?? ''))
+      const todos = eventos ?? []
+
+      // Un entreno planificado es lo que viene marcado como tal o lo que trae
+      // pasos. Nada más: NO se exige que el deporte sea de bici, porque si el
+      // entrenador lo cuelga con otro nombre el entreno desaparecería sin
+      // explicación. Si no es de bici se marca y que decida él.
+      const planificados = todos.filter(
+        (e) =>
+          e &&
+          (e.category === 'WORKOUT' ||
+            (Array.isArray(e.workout_doc?.steps) &&
+              e.workout_doc!.steps!.length > 0)),
+      )
+
+      const sesiones = planificados
         .map((e) => ({
           id: e.id,
           fecha: (e.start_date_local ?? '').slice(0, 10),
@@ -192,10 +203,28 @@ Deno.serve(async (req) => {
           con_pasos: Array.isArray(e.workout_doc?.steps)
             ? e.workout_doc!.steps!.length > 0
             : false,
+          es_bici: esBici(e.type ?? ''),
         }))
         .sort((a, b) => a.fecha.localeCompare(b.fecha))
 
-      return json({ sesiones, ftp: cuenta.ftp })
+      // Con qué se quedó fuera, para poder decirlo en pantalla en vez de
+      // enseñar una lista vacía y callar.
+      const unicos = (xs: (string | undefined)[]) =>
+        [...new Set(xs.map((x) => x || '(sin dato)'))].slice(0, 8)
+
+      return json({
+        sesiones,
+        ftp: cuenta.ftp,
+        rango: { desde, hasta },
+        descartados: {
+          total: todos.length - planificados.length,
+          categorias: unicos(
+            todos
+              .filter((e) => !planificados.includes(e))
+              .map((e) => e?.category),
+          ),
+        },
+      })
     }
 
     /* ----------------------------------------------------------- pasos --- */

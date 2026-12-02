@@ -22,6 +22,16 @@ export interface SesionIntervals {
   segundos: number
   /** false si el entreno no trae los pasos; sin ellos no hay bloques */
   con_pasos: boolean
+  /** si el deporte parece de bici; no se filtra por esto, solo se avisa */
+  es_bici: boolean
+}
+
+export interface RespuestaSesiones {
+  sesiones: SesionIntervals[]
+  ftp: number | null
+  rango: { desde: string; hasta: string }
+  /** qué había en el calendario que no es un entreno planificado */
+  descartados: { total: number; categorias: string[] }
 }
 
 export interface EntrenoIntervals {
@@ -74,10 +84,10 @@ export async function desconectarIntervals(): Promise<void> {
   await llamar({ accion: 'desconectar' })
 }
 
-/** Los entrenos de bici del calendario. Por defecto, de hace una semana a un mes. */
+/** Los entrenos del calendario. Por defecto, de hace una semana a un mes. */
 export async function sesionesIntervals(
   rango: { desde?: string; hasta?: string } = {},
-): Promise<{ sesiones: SesionIntervals[]; ftp: number | null }> {
+): Promise<RespuestaSesiones> {
   return llamar({ accion: 'sesiones', ...rango })
 }
 
